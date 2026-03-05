@@ -31,6 +31,7 @@ wheels/
 venv/
 env/
 ENV/
+.venv/
 
 # IDE
 .vscode/
@@ -46,3 +47,10 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Development tools
+.envrc
+.python-version
+.pre-commit-config.yaml
+.ruff_cache/
+.claude/

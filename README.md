@@ -1,166 +1,215 @@
 # NBSC Scraper
 
-A CLI tool for downloading economic data from the National Bureau of Statistics of China (NBSC).
+A minimal CLI tool for downloading economic data from China's National Bureau of Statistics (NBSC).
 
-## Installation
+## Features
 
-```bash
-# Install in development mode
-pip install -e .
-
-# Or install dependencies directly
-pip install -r requirements.txt
-```
+- **Simple CLI** - Search and download data with intuitive commands
+- **Fast Search** - Build a local searchable catalog of 1000+ economic indicators
+- **Pandas Integration** - Direct DataFrame loading for data analysis
+- **Reliable** - Automatic retry logic, connection pooling, and rate limiting
+- **Clean Data** - Properly formatted CSVs with standardized dates
+- **Well-Documented** - Type hints, docstrings, and comprehensive examples
 
 ## Quick Start
 
-### 1. Build the Catalog (Required First)
+### Installation
 
 ```bash
-python build_catalog.py
+# Clone the repository
+git clone https://github.com/MaCoZu/nbsc.git
+cd nbsc
+
+# Install dependencies
+pip install -e .
 ```
 
-This downloads the full index of available indicators (~10-15 minutes). Options:
-- `--full` - Full rebuild (default is incremental)
-- `--databases hgyd hgjd` - Build specific databases only
-- `--output catalog.pkl` - Custom output path
+### Basic Usage
 
-### 2. Search & Download Data
-
-**Interactive Mode (Recommended)**
 ```bash
-nbsc interactive
-# or just: nbsc
-```
+# Build the catalog (first time only, ~5-8 minutes)
+nbsc build
 
-**Search Only**
-```bash
+# Search for indicators
+nbsc search "gdp"
 nbsc search "manufacturing"
-nbsc search "name:pmi"
-nbsc search "id:A0B" -l 50
+
+# Download data
+nbsc download A0101 --last 12
 ```
 
-**Catalog Info**
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `nbsc build` | Build indicator catalog from NBSC API |
+| `nbsc tree [CODE]` | Browse indicator hierarchy |
+| `nbsc search <query>` | Search indicators by name or code |
+| `nbsc download <code>` | Download time-series data as CSV |
+
+### Tree Navigation
+
+Browse the indicator hierarchy:
+
 ```bash
-nbsc info
+# View root categories
+nbsc tree
+
+# View children of a category
+nbsc tree A01
 ```
 
-## Usage Examples
+Indicators are marked as:
+- `[DATA]` - Downloadable dataset
+- `[DIR]` - Category with children
 
-### Interactive Mode Workflow
+### Search Options
+
 ```bash
-$ python -m nbsc_scraper.cli.main interactive
-✓ Loaded 15847 indicators
+# Show datasets only (default)
+nbsc search "gdp"
 
-=== NBSC Indicator Browser ===
-Search tips:
-  - Plain search: 'manufacturing' (searches all fields)
-  - Field search: 'name:pmi' or 'id:A0B' or 'dbcode:hgyd'
+# Include categories
+nbsc search "price" --all
 
-Search (or 'q' to quit): pmi
+# Show only categories
+nbsc search "economic" --parents
 
-Found 15 results (showing 15):
-
-#    Name                                           Code    DB     Freq
----- ---------------------------------------------- ------- ------ ----
-1    Manufacturing PMI                              A0B0101 hgyd   M
-2    Non-Manufacturing PMI                          A0B0201 hgyd   M
-...
-
-Select # (Enter to search again): 1
-
-✓ Manufacturing PMI
-  Code: A0B0101
-  Database: hgyd
-  Frequency: Monthly (M)
-
-1. Last 12 periods  2. Last 36 periods  3. Last 60 periods  4. All
-Date range [2]: 3
-
-Download? (y/n): y
-
-✓ Saved 60 data points to A0B0101_m_last60.csv
+# Limit results
+nbsc search "index" --limit 20
 ```
 
-### Search Syntax
+### Download Options
 
-- **Plain search**: `gdp` - searches all fields
-- **Field search**: 
-  - `name:gdp` - search by indicator name
-  - `id:A010101` - search by indicator ID
-  - `dbcode:hgyd` - search by database code
+```bash
+# Download all available data
+nbsc download A0101
+
+# Download last N periods
+nbsc download A0101 --last 12
+
+# Specify output file
+nbsc download A0101 --last 60 -o pmi_data.csv
+```
+
+## Python API
+
+Use `load_data()` for programmatic access:
+
+```python
+from nbsc import load_data
+
+# Load data as pandas DataFrame
+df = load_data("A0B01", last_n=12)
+
+# DataFrame has DatetimeIndex and named columns
+print(df.head())
+print(df.columns)
+
+# Analyze data
+print(df.describe())
+df["Manufacturing Purchasing Managers' Index (%)"].plot()
+```
+
+See `examples/` directory for more detailed usage patterns.
+
+## Data Coverage
+
+The tool provides access to:
+
+**National:**
+- **hgyd** - Monthly data
+- **hgjd** - Quarterly data
+- **hgnd** - Annual data
+
+**Provincial:**
+- **fsyd** - Monthly data
+- **fsjd** - Quarterly data
+- **fsnd** - Annual data
+
+**City:**
+- **csyd** - Monthly data
+- **csjd** - Quarterly data
+- **csnd** - Annual data
+
+All indicators include English names.
 
 ## Output Format
 
-Data is saved as CSV with two columns:
+### CSV Structure
+
+Data is saved with:
+- **Date column** - Standardized YYYY-MM-DD format
+- **Value columns** - One column per sub-indicator with full names and units
+- **Metadata file** - Separate .txt file with indicator details
+
+Example output:
+
 ```csv
-date,value
-202301,50.1
-202302,52.6
-202303,51.9
-...
+Date,Manufacturing Purchasing Managers' Index (%),...
+2025-12-01,50.1,...
+2025-11-01,49.2,...
 ```
 
-Date format varies by frequency:
-- **Annual**: `2023`
-- **Quarterly**: `2023A` (Q1), `2023B` (Q2), `2023C` (Q3), `2023D` (Q4)
-- **Monthly**: `202301`, `202302`, etc.
+### Date Formats
 
-## Available Databases
+Dates are automatically converted from NBSC format:
+- **Monthly**: `202301` → `2025-01-01`
+- **Quarterly**: `2025D` → `2025-10-01` (Q4)
+- **Annual**: `2025` → `2025-01-01`
 
-| Code | Frequency | Description |
-|------|-----------|-------------|
-| hgyd | Monthly | National Monthly Data |
-| hgjd | Quarterly | National Quarterly Data |
-| hgnd | Annual | National Annual Data |
-| fsyd | Monthly | Provincial Monthly Data |
-| fsjd | Quarterly | Provincial Quarterly Data |
-| fsnd | Annual | Provincial Annual Data |
+## Technical Details
 
-## Project Structure
+### Architecture
 
-```
-nbsc_scraper/
-├── core/           # Core functionality
-│   ├── api.py      # API client
-│   ├── catalog.py  # Catalog management
-├── cli/            # CLI interface
-│   └── main.py     # CLI commands
-├── utils/          # Utilities
-│   └── constants.py # Database metadata
-```
+- **API Client** (`api.py`) - Handles all HTTP communication with retry logic and rate limiting
+- **Catalog Manager** (`catalog.py`) - Builds and searches the indicator catalog
+- **CLI** (`cli.py`) - User interface built with Typer
+- **Data Loader** (`data.py`) - Converts API responses to pandas DataFrames
 
-## Troubleshooting
+### Design Principles
 
-**Catalog not found error?**
-```bash
-python build_catalog.py --full
-```
+- **Minimalism** - ~750 lines of code, only 3 dependencies
+- **Efficiency** - Connection pooling, local catalog caching
+- **Reliability** - Automatic retries with exponential backoff
+- **Simplicity** - Clear separation of concerns, comprehensive type hints
 
-**Need to rebuild specific databases?**
-```bash
-python build_catalog.py --databases hgyd hgjd --full
-```
+### API Details
 
-**Want to see catalog stats?**
-```bash
-python -m nbsc_scraper.cli.main info
-```
+Endpoint: `https://data.stats.gov.cn/english/easyquery.htm`
+
+The tool uses two API methods:
+- **getTree** - Fetches indicator hierarchies
+- **QueryData** - Fetches time-series data
+
+Rate limiting: 0.1s between requests (respectful of server resources)
 
 ## Requirements
 
 - Python 3.8+
-- requests >= 2.31.0
-- **Network access to https://data.stats.gov.cn** (may require VPN if accessing from outside China)
+- Internet access to `https://data.stats.gov.cn`
+- Dependencies: `requests`, `pandas`, `typer`
 
-⚠️ **Important:** The NBSC API may be geoblocked or require VPN access from certain locations. If you get connection errors, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+**Note**: The NBSC API may require VPN access from outside China.
+
+## Examples
+
+See the `examples/` directory:
+- `example_load_data.py` - Basic DataFrame loading
+- `example_analysis.py` - Comprehensive analysis workflow
 
 ## License
 
-MIT License - See LICENSE file for details
+MIT License - see LICENSE file for details.
 
-## Notes
+## Contributing
 
-- The NBSC API has rate limits; the catalog builder includes delays
-- Catalog file (`all_indices.pkl`) is ~15MB and cached locally
-- CSV files and catalog files are gitignored by default
+Contributions are welcome! This project follows clean code principles with:
+- Type hints throughout
+- Comprehensive docstrings
+- Ruff for linting and formatting
+- Clear separation of concerns
+
+## Acknowledgments
+
+Data provided by the National Bureau of Statistics of China (NBSC).

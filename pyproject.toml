@@ -3,18 +3,16 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nbsc-scraper"
-version = "0.1.0"
-description = "CLI tool for downloading Chinese National Bureau of Statistics data"
+name = "nbsc"
+version = "1.0.0"
+description = "Minimal CLI tool for downloading data from China's National Bureau of Statistics"
 readme = "README.md"
 requires-python = ">=3.8"
-license = {text = "MIT"}
-authors = [
-    {name = "Your Name", email = "your.email@example.com"}
-]
+license = { text = "MIT" }
+authors = [{ name = "Marco Zausch" }]
 keywords = ["china", "statistics", "economic-data", "cli", "nbsc"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -22,24 +20,18 @@ classifiers = [
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
 ]
 
-dependencies = [
-    "requests>=2.31.0",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=7.0",
-    "ipykernel",
-]
+dependencies = ["requests>=2.31.0", "pandas>=2.0.0", "typer>=0.9.0"]
 
 [project.scripts]
-nbsc = "nbsc_scraper.cli.main:main"
+nbsc = "nbsc.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["nbsc_scraper*"]
-exclude = ["tests*", "notebooks*", "Old*", "docs*"]
+where = ["src"]
+include = ["nbsc*"]
+exclude = ["tests*"]
 
 
 [tool.ruff]
